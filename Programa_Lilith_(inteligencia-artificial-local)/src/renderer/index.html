@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>LILITH — Asistente Local Privado</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra lateral -->
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <img src="./assets/lilith-logo.svg" alt="Logo de LILITH" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">LILITH</span>
+          <span class="brand-tag">IA Personal Local</span>
+        </div>
+      </div>
+
+      <button id="btn-new-chat" class="btn-primary-gradient" type="button">
+        <span class="btn-icon" aria-hidden="true">+</span>
+        <span>Nueva conversación</span>
+      </button>
+
+      <nav class="nav-menu" aria-label="Secciones">
+        <button class="nav-item active" data-view="chat" type="button">Chat</button>
+        <button class="nav-item" data-view="history" type="button">Historial</button>
+        <button class="nav-item" data-view="memory" type="button">Memoria</button>
+        <button class="nav-item" data-view="privacy" type="button">Privacidad</button>
+        <button class="nav-item" data-view="settings" type="button">Configuración</button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Conversación activa</div>
+        <div id="sidebar-session-info" class="sidebar-card-mini">
+          Sesión local en curso
+        </div>
+      </div>
+    </aside>
+
+    <!-- Área principal -->
+    <div class="main-column">
+      <main class="workspace">
+        <!-- Vista: Chat -->
+        <section id="view-chat" class="view active" aria-label="Conversación">
+          <div id="welcome-panel" class="welcome-panel">
+            <img src="./assets/lilith-logo.svg" alt="" class="welcome-logo" />
+            <h1>Hola, soy Lilith</h1>
+            <p class="welcome-subtitle">
+              Tu asistente de inteligencia artificial local y privada. Tus conversaciones y memorias autorizadas permanecen únicamente en tu PostgreSQL local.
+            </p>
+            <div class="prompt-suggestions">
+              <button class="suggestion-chip" type="button" data-prompt="Preséntate brevemente y dime cómo proteges mi privacidad.">
+                ¿Cómo proteges mi privacidad?
+              </button>
+              <button class="suggestion-chip" type="button" data-prompt="Ayúdame a organizar mis prioridades de trabajo en 3 pasos claros.">
+                Organizar prioridades en 3 pasos
+              </button>
+              <button class="suggestion-chip" type="button" data-prompt="Explica de forma sencilla qué ventajas tiene ejecutar un modelo de IA localmente.">
+                Ventajas de la IA local
+              </button>
+            </div>
+          </div>
+
+          <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+          <div id="typing-indicator" class="typing-indicator hidden" aria-live="polite">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-label">Lilith está pensando...</span>
+          </div>
+
+          <div id="memory-confirm-banner" class="confirm-banner hidden" role="region" aria-label="Autorización de memoria">
+            <span id="memory-confirm-text"></span>
+            <div class="confirm-actions">
+              <button id="btn-confirm-save" class="btn-secondary" type="button">Autorizar y guardar</button>
+              <button id="btn-dismiss-save" class="btn-ghost" type="button">Descartar</button>
+            </div>
+          </div>
+
+          <div id="chat-error-banner" class="error-banner hidden" role="alert"></div>
+
+          <div id="attachment-chip" class="attachment-chip hidden">
+            <span id="attachment-label"></span>
+            <button id="btn-remove-attachment" class="btn-ghost" type="button">Quitar</button>
+          </div>
+
+          <form id="chat-form" class="composer-bar">
+            <button id="btn-attach" class="btn-icon-only" type="button" title="Adjuntar documento (.txt o .md)">
+              Adjuntar
+            </button>
+            <textarea
+              id="chat-input"
+              rows="1"
+              placeholder="Escribe un mensaje para Lilith... (Enter envía, Shift+Enter salto de línea)"
+              maxlength="16000"
+            ></textarea>
+            <button id="btn-stop" class="btn-stop hidden" type="button">Detener</button>
+            <button id="btn-send" class="btn-send" type="submit">Enviar</button>
+          </form>
+        </section>
+
+        <!-- Vista: Historial -->
+        <section id="view-history" class="view" aria-label="Historial">
+          <div class="panel-header">
+            <div>
+              <h2>Historial de conversaciones</h2>
+              <p>Conversaciones guardadas localmente en PostgreSQL (`lilith_db`).</p>
+            </div>
+            <button id="btn-refresh-history" class="btn-secondary" type="button">Actualizar</button>
+          </div>
+          <div id="history-list" class="list-stack"></div>
+        </section>
+
+        <!-- Vista: Memoria -->
+        <section id="view-memory" class="view" aria-label="Memoria personal">
+          <div class="panel-header">
+            <div>
+              <h2>Memoria personal y preferencias</h2>
+              <p>Nada se guarda automáticamente: todo recuerdo requiere tu autorización explícita.</p>
+            </div>
+            <button id="btn-refresh-memory" class="btn-secondary" type="button">Actualizar</button>
+          </div>
+
+          <div class="memory-layout">
+            <form id="form-add-memory" class="panel-card memory-form">
+              <h3>Agregar recuerdo o preferencia</h3>
+              <div class="form-row">
+                <select id="memory-type">
+                  <option value="memory">Recuerdo personal</option>
+                  <option value="preference">Preferencia de respuesta</option>
+                </select>
+                <input id="memory-key" type="text" placeholder="Clave o categoría (ej. general)" maxlength="60" />
+              </div>
+              <textarea id="memory-content" rows="2" placeholder="Contenido que autorizas recordar a Lilith..." maxlength="1500"></textarea>
+              <label class="checkbox-auth">
+                <input id="memory-auth-check" type="checkbox" />
+                <span>Autorizo guardar esta información en mi base de datos local</span>
+              </label>
+              <div id="memory-form-msg" class="muted-text"></div>
+              <button class="btn-secondary" type="submit">Guardar con autorización</button>
+            </form>
+
+            <div class="memory-lists">
+              <div class="panel-card">
+                <h3>Preferencias autorizadas</h3>
+                <div id="preferences-list" class="list-stack"></div>
+              </div>
+              <div class="panel-card">
+                <h3>Recuerdos guardados</h3>
+                <div id="memories-list" class="list-stack"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Vista: Privacidad -->
+        <section id="view-privacy" class="view" aria-label="Panel de privacidad">
+          <div class="panel-header">
+            <div>
+              <h2>Privacidad y estado local</h2>
+              <p>Control de datos locales, permisos concedidos y registros de seguridad.</p>
+            </div>
+            <div class="item-actions">
+              <button id="btn-refresh-status" class="btn-secondary" type="button">Actualizar diagnóstico</button>
+              <button id="btn-clear-history" class="btn-stop" type="button">Borrar historial</button>
+            </div>
+          </div>
+
+          <div id="clear-history-confirm" class="confirm-banner hidden">
+            <span>¿Confirmas eliminar permanentemente todas las conversaciones de PostgreSQL?</span>
+            <div class="confirm-actions">
+              <button id="btn-confirm-clear-history" class="btn-stop" type="button">Sí, borrar todo</button>
+              <button id="btn-cancel-clear-history" class="btn-ghost" type="button">Cancelar</button>
+            </div>
+          </div>
+
+          <div id="privacy-feedback" class="muted-text"></div>
+
+          <div class="memory-layout">
+            <div id="privacy-grid" class="diagnostic-grid"></div>
+            <div class="panel-card">
+              <h3>Registros recientes de seguridad (sin datos confidenciales)</h3>
+              <div id="privacy-logs-list" class="list-stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Vista: Configuración -->
+        <section id="view-settings" class="view" aria-label="Configuración">
+          <div class="panel-header">
+            <h2>Configuración del sistema local</h2>
+            <p>Parámetros activos detectados desde el proceso principal.</p>
+          </div>
+          <div id="settings-grid" class="diagnostic-grid"></div>
+        </section>
+      </main>
+
+      <!-- Barra inferior -->
+      <footer class="status-bar" aria-label="Estado del sistema">
+        <div class="status-pill">
+          <span id="dot-ai" class="status-dot"></span>
+          <span>Local AI: <strong id="bar-ai-status">Comprobando...</strong></span>
+        </div>
+        <div class="status-pill">
+          <span>Modelo: <strong id="bar-model">—</strong></span>
+        </div>
+        <div class="status-pill">
+          <span id="dot-db" class="status-dot"></span>
+          <span>PostgreSQL: <strong id="bar-db-status">Comprobando...</strong></span>
+        </div>
+        <div class="status-pill privacy-badge">
+          <span id="bar-privacy">Privacidad: 100% Local</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="./js/chat.js"></script>
+  <script src="./js/memory.js"></script>
+  <script src="./js/privacy.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

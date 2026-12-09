@@ -1,0 +1,28 @@
+# Configuración del instalador de Windows (requiere: npm install --save-dev electron-builder)
+appId: com.lilith.local
+productName: LILITH
+copyright: LILITH
+directories:
+  output: dist
+files:
+  - src/**/*
+  - package.json
+  - "!**/*.map"
+  - "!src/database/migrations/**"
+extraResources:
+  - from: .env.example
+    to: .env.example
+  - from: src/database/database.sql
+    to: database.sql
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false

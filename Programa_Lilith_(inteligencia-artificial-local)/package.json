@@ -1,0 +1,36 @@
+{
+  "name": "lilith",
+  "version": "0.1.0",
+  "description": "LILITH - Agente de inteligencia artificial local, privado y ligero",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "db:init": "node scripts/init-db.js",
+    "db:test": "node scripts/test-db.js",
+    "ollama:test": "node scripts/test-ollama.js",
+    "phase2:verify": "node scripts/verify-phase2.js",
+    "phase5:test": "node scripts/test-phase5.js",
+    "phase6:test": "node scripts/test-phase6.js",
+    "phase7:test": "node scripts/test-phase7.js",
+    "docs:test": "node scripts/test-documents.js",
+    "smoke": "electron . --smoke-test",
+    "dist": "electron-builder --config electron-builder.yml --win nsis --x64",
+    "pack": "electron-builder --config electron-builder.yml --win dir --x64"
+  },
+  "keywords": [
+    "ai",
+    "local",
+    "privacy",
+    "electron",
+    "postgresql",
+    "ollama"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}
